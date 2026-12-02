@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texere · Excel add-in prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#E9E9EC;font-family:Inter,system-ui,sans-serif;color:#1B1C22}
+button,select,input{font:inherit;color:inherit}
+.app{min-height:100vh;display:flex;flex-direction:column}
+.titlebar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;background:#2B2D36;color:#fff;flex-wrap:wrap}
+.lights{display:flex;gap:6px}.lights span{width:11px;height:11px;border-radius:50%;display:block}
+.titlebar select{font-size:12px;border-radius:6px;border:1px solid #4A4C58;background:#3A3C47;color:#fff;padding:4px 8px}
+.ribbon{background:#F7F7F9;border-bottom:1px solid #DCDCE2}
+.rtabs{display:flex;gap:2px;padding:4px 12px 0;flex-wrap:wrap}
+.rtab{border:0;background:transparent;padding:6px 12px;font-size:13px;border-bottom:2px solid transparent;color:#3A3C47}
+.rtab.on{border-bottom-color:#2A2FB8;color:#2A2FB8;font-weight:600}
+.rbtns{display:flex;align-items:stretch;gap:4px;padding:8px 12px;flex-wrap:wrap}
+.rbtn{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid transparent;background:transparent;border-radius:6px;padding:6px 10px;min-width:76px;font-size:12px;cursor:pointer;color:#22232B}
+.rbtn:hover{background:#EEF0FF;border-color:#D7DAFF}.rbtn.on{background:#E6E8FF;border-color:#B9BEFF}
+.fbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:#fff;border-bottom:1px solid #DCDCE2;flex-wrap:wrap}
+.addr{font-size:12px;font-weight:600;width:44px;text-align:center;border:1px solid #DCDCE2;border-radius:4px;padding:5px 0;color:#3A3C47}
+.txt{width:100%;border:1px solid #CFD0DA;border-radius:8px;padding:9px 11px;font-size:13px}
+.txt:focus{outline:2px solid #2A2FB8;outline-offset:0;border-color:#2A2FB8}
+.primary{border:0;background:#2A2FB8;color:#fff;border-radius:8px;padding:10px 16px;font-weight:600;font-size:13px;cursor:pointer}
+.primary:disabled{background:#B9BCD6;cursor:not-allowed}
+.ghost{border:1px solid #DADBE3;background:#fff;border-radius:8px;padding:10px 14px;font-size:13px;cursor:pointer}
+.main{flex:1 1 auto;display:flex;flex-wrap:wrap;min-height:0}
+.sheet{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;background:#fff}
+.scroll{overflow-x:auto;flex:1 1 auto}
+table{border-collapse:collapse;width:100%;min-width:760px;table-layout:fixed}
+th.h{background:#F1F1F4;border-right:1px solid #DCDCE2;border-bottom:1px solid #DCDCE2;font-size:12px;font-weight:500;color:#6B6D78;padding:6px}
+td.rn{background:#F1F1F4;border-right:1px solid #DCDCE2;border-bottom:1px solid #E3E3E8;font-size:12px;color:#6B6D78;text-align:center;width:40px}
+td.lbl{padding:6px 10px;border-right:1px solid #E3E3E8;border-bottom:1px solid #E3E3E8}
+td.hd{padding:8px 10px;font-size:12px;font-weight:700;text-align:right;border-right:1px solid #E3E3E8;border-bottom:1px solid #E3E3E8;background:#FAFAFC}
+.cell{width:100%;height:34px;border:0;background:#fff;text-align:right;padding:0 10px;font-variant-numeric:tabular-nums;font-size:13px;cursor:pointer;position:relative;border-right:1px solid #E3E3E8;border-bottom:1px solid #E3E3E8}
+.cell:hover{background:#F4F5FF}
+.cell.sel{outline:2px solid #2A2FB8;outline-offset:-2px;background:#F4F5FF;z-index:1}
+.cell.hist::after{content:"";position:absolute;top:0;right:0;border-style:solid;border-width:0 9px 9px 0;border-color:transparent #E08A00 transparent transparent}
+.cell.flag{background:#FFF1EF}
+.cell.flag::before{content:"";position:absolute;left:5px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#C8341E}
+.cell.zero{color:#8B8D98}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:14px 16px;font-size:12px;color:#5A5C68}
+.stabs{display:flex;gap:2px;padding:0 12px;background:#F1F1F4;border-top:1px solid #DCDCE2}
+.stab{border:0;border-top:2px solid transparent;background:transparent;padding:8px 16px;font-size:13px;cursor:pointer;color:#3A3C47}
+.stab.on{background:#fff;border-top-color:#2A2FB8;font-weight:600;color:#1B1C22}
+aside{flex:1 1 380px;max-width:460px;min-width:300px;background:#FBFBFD;border-left:1px solid #DCDCE2;display:flex;flex-direction:column}
+@media (max-width:760px){aside{max-width:none;border-left:0;border-top:1px solid #DCDCE2}}
+.phead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #E3E3E8;background:#fff}
+.pbody{padding:16px 18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;flex:1 1 auto}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;color:#6B6D78}
+.muted{font-size:12px;color:#6B6D78}
+.big{font-family:'Space Grotesk',Inter,sans-serif;font-size:30px;font-weight:600;margin-top:6px}
+.warnbox{border:1px solid #F3C2B9;background:#FFF4F2;border-radius:10px;padding:12px;font-size:13px;line-height:1.45}
+.warnbox b{color:#A12A16}
+.entry{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:#2A2FB8;margin-top:5px}.dot.warn{background:#C8341E}
+.src{font-size:12px;color:#2A2FB8;margin-top:4px}
+.sugg{display:block;width:100%;text-align:left;border:1px solid #DADBE3;background:#fff;border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.35;cursor:pointer}
+.sugg:hover{border-color:#9EA3F0}.sugg.on{border-color:#2A2FB8;background:#EEF0FF;box-shadow:0 0 0 1px #2A2FB8}
+.briefitem{display:block;width:100%;text-align:left;border:1px solid #E3E3E8;background:#fff;border-radius:8px;padding:10px 12px;cursor:pointer;font-size:13px;line-height:1.4}
+.briefitem:hover{border-color:#9EA3F0}.briefitem.bad{border-color:#F3C2B9;background:#FFF8F6}
+.av{width:28px;height:28px;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;flex:none}
+.overlay{position:fixed;inset:0;background:rgba(20,21,30,.45);display:flex;align-items:flex-start;justify-content:center;padding:48px 16px;z-index:20;overflow-y:auto}
+.modal{width:100%;max-width:1040px;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.chip{border:1px solid #DADBE3;background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;cursor:pointer;color:#3A3C47}
+.chip.on{background:#1B1C22;color:#fff;border-color:#1B1C22}
+.tlrow{display:grid;grid-template-columns:70px minmax(0,1.2fr) 120px minmax(0,2fr) 120px;gap:12px;align-items:start;padding:12px 16px;border:0;border-bottom:1px solid #ECECF0;background:#fff;width:100%;text-align:left;cursor:pointer;font-size:13px}
+.tlrow:hover{background:#F6F7FF}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1B1C22;color:#fff;border-radius:10px;padding:12px 18px;font-size:13px;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:90vw}
+.banner{margin:12px 18px 0;padding:10px 12px;border-radius:8px;background:#EEF0FF;color:#23278F;font-size:12px;line-height:1.45}
+.note{font-size:12px;color:#6B6D78;padding:8px 16px;background:#FFFBEA;border-bottom:1px solid #F2E6B8}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const FC = { title: 'Units (thousands) · total US', file: 'Lumen_Hydra_Forecast_FY27.xlsx', cols: ['Jan 27','Feb 27','Mar 27','Apr 27','May 27','Jun 27'], rows: [
+  { id:'r1', name:'Hydra Gel 1.7 oz', sub:'Walmart', v:[41,43,54,44,46,47], ly:[38,40,39,41,43,44] },
+  { id:'r2', name:'Hydra Gel 1.7 oz', sub:'Target', v:[30,31,36,33,34,35], ly:[28,29,30,30,31,32] },
+  { id:'r3', name:'Hydra Gel 3.4 oz', sub:'CVS', v:[17,18,17,18,17,18], ly:[21,15,22,15,21,16] },
+  { id:'r4', name:'Clear Foam Cleanser', sub:'Walmart', v:[24,25,26,25,38,27], ly:[23,24,25,24,26,26] },
+  { id:'r5', name:'Shield SPF 30', sub:'Target', v:[12,14,22,26,34,40], ly:[11,13,20,27,33,38] },
+  { id:'r6', name:'Renew Night Serum', sub:'All retailers · new launch', v:[0,0,0,15,18,20], ly:[0,0,0,0,0,0] } ] };
+const BD = { title: 'Spend ($ thousands)', file: 'Lumen_Hydra_Budget_FY27.xlsx', cols: ['Q1 27','Q2 27','Q3 27','Q4 27'], rows: [
+  { id:'b1', name:'Spring coupon drop (FSI)', sub:'Consumer promotion', v:[1080,0,0,0] },
+  { id:'b2', name:'Digital media', sub:'Paid social and search', v:[380,400,320,420] },
+  { id:'b3', name:'Walmart endcap', sub:'Trade spend', v:[150,0,0,0] },
+  { id:'b4', name:'In-store sampling', sub:'Shopper marketing', v:[0,60,0,40] },
+  { id:'b5', name:'Agency fees', sub:'Creative and media agency', v:[45,45,45,45] } ] };
+const FLAGS = {
+  'fc:r4:4': { title:'Unusual jump, no reason recorded', text:'+46% vs May last year (26k). No promotion is on the calendar and Jordan Kim left no reason when changing it on Nov 30.' },
+  'bd:b1:0': { title:'Redemption rate looks wrong', text:'This assumes 12% redemption. Your last four coupon drops redeemed 2.1% to 2.8%. At 2.5%: 6M coupons × 2.5% × $1.50 + handling ≈ $240k.' },
+  'bd:b3:0': { title:'Doesn’t match the forecast', text:'The forecast says the Walmart endcap was cut to about 60% of stores on Nov 14, but this line still assumes all stores. At 60%, expect about $90k.' } };
+const SUGG = {
+  r1:[{text:'Walmart endcap cut to about 60% of stores',src:'Walmart buyer call · Nov 14 · via Claude meeting notes',kind:'Promotion'},{text:'Walmart rollback planned for March',src:'Slack #walmart-team · Nov 20',kind:'Promotion'}],
+  r2:[{text:'Target price cut extended to six weeks',src:'Target buyer call · Nov 2 · via Claude meeting notes',kind:'Promotion'}],
+  r3:[{text:'CVS ends the every-other-month deal',src:'CVS buyer call · Nov 9 · via Claude meeting notes',kind:'Promotion'}],
+  r4:[{text:'Walmart adds a second cleanser facing',src:'Slack #walmart-team · Nov 27',kind:'Distribution'}],
+  r5:[{text:'Competing SPF launches at Target in April',src:'Market signal · Oct 28',kind:'Competition'}],
+  r6:[{text:'Packaging delay moves the launch',src:'Innovation sync · Oct 20 · via Claude meeting notes',kind:'Launch'}],
+  b1:[{text:'Spring drop confirmed: 6M coupons at $1.50 off',src:'Agency email · Nov 18',kind:'Budget'}],
+  b2:[{text:'Money moved to the spring coupon drop',src:'Brand team sync · Nov 5 · via Claude meeting notes',kind:'Budget'}],
+  b3:[{text:'Endcap cut to 60% of stores, cost down with it',src:'Walmart buyer call · Nov 14 · via Claude meeting notes',kind:'Budget'}] };
+const GENERIC = [{text:'Distribution change',src:'General reason',kind:'Distribution'},{text:'Supply constraint',src:'General reason',kind:'Supply'}];
+const HIST0 = {
+  'fc:r1:2':[{t:20261003,at:'Oct 3',by:'Dana Ortiz',from:48,to:58,why:'Walmart confirmed a March endcap in all stores',src:'Walmart buyer call · Oct 2',kind:'Promotion'},{t:20261114,at:'Nov 14',by:'Lena Park',from:58,to:54,why:'Endcap cut to about 60% of stores',src:'Walmart buyer call · Nov 14',kind:'Promotion'}],
+  'fc:r2:2':[{t:20261102,at:'Nov 2',by:'Dana Ortiz',from:31,to:36,why:'Target runs 20% off in weeks 9 to 12',src:'Target buyer call · Nov 2',kind:'Promotion'}],
+  'fc:r3:0':[{t:20261109,at:'Nov 9',by:'Lena Park',from:22,to:17,why:'CVS ends the every-other-month deal from January',src:'CVS buyer call · Nov 9',kind:'Promotion'}],
+  'fc:r4:4':[{t:20261130,at:'Nov 30',by:'Jordan Kim',from:26,to:38,why:'',src:'No source',kind:'Unexplained'}],
+  'fc:r5:3':[{t:20261028,at:'Oct 28',by:'Lena Park',from:30,to:26,why:'Competing SPF launches at Target in April',src:'Market signal · Oct 28',kind:'Competition'}],
+  'fc:r6:1':[{t:20261020,at:'Oct 20',by:'Priya Nair',from:12,to:0,why:'Packaging delay moves the launch from February to April',src:'Innovation sync · Oct 20',kind:'Launch'}],
+  'fc:r6:3':[{t:20261020,at:'Oct 20',by:'Priya Nair',from:0,to:15,why:'Launch now starts in April',src:'Innovation sync · Oct 20',kind:'Launch'}],
+  'bd:b1:0':[{t:20261118,at:'Nov 18',by:'Lena Park',from:0,to:240,why:'Spring drop confirmed: 6M coupons at $1.50 off, 2.5% redemption',src:'Agency email · Nov 18',kind:'Budget'},{t:20261128,at:'Nov 28',by:'Jordan Kim',from:240,to:1080,why:'Updated redemption assumption to 12%',src:'Typed by Jordan Kim',kind:'Budget'}],
+  'bd:b2:2':[{t:20261105,at:'Nov 5',by:'Lena Park',from:400,to:320,why:'Moved $80k to the spring coupon drop',src:'Brand team sync · Nov 5',kind:'Budget'}],
+  'bd:b3:0':[{t:20261003,at:'Oct 3',by:'Dana Ortiz',from:120,to:150,why:'Endcap expanded to all stores',src:'Walmart buyer call · Oct 2',kind:'Budget'}] };
+const LETTERS = ['B','C','D','E','F','G'];
+const PEOPLE = [{ini:'DO',color:'#0E8F6E',name:'Dana Ortiz',about:'customer strategy, Walmart and Target'},{ini:'PN',color:'#7A3DB8',name:'Priya Nair',about:'innovation, the Renew launch'},{ini:'JK',color:'#B5501C',name:'Jordan Kim',about:'the cleanser and coupon changes'}];
+
+const vals0 = {};
+FC.rows.forEach(r => r.v.forEach((x,i) => vals0['fc:'+r.id+':'+i] = x));
+BD.rows.forEach(r => r.v.forEach((x,i) => vals0['bd:'+r.id+':'+i] = x));
+const S = { sheet:'fc', sel:'fc:r1:2', vals:{...vals0}, hist:JSON.parse(JSON.stringify(HIST0)), resolved:{}, mode:'brief', draft:'54', pending:null, pick:-1, reasonText:'', showTL:false, kind:'All', role:'new', toast:'' };
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const def = sh => sh === 'fc' ? FC : BD;
+function meta(key){ const [sheet,rid,ci] = key.split(':'); const d = def(sheet); const ri = d.rows.findIndex(r => r.id === rid); return { sheet, rid, ci:+ci, ri, row:d.rows[ri], d, col:d.cols[+ci], addr:LETTERS[+ci]+(ri+2) }; }
+const fmt = (sh,v) => sh === 'fc' ? (v === 0 ? '0' : v+'k') : '$'+Number(v).toLocaleString('en-US')+'k';
+const flagOf = k => FLAGS[k] && !S.resolved[k] ? FLAGS[k] : null;
+const lastUnexpl = k => { const h = S.hist[k] || []; return h.length && !h[h.length-1].why; };
+let tt;
+function say(m){ S.toast = m; render(); clearTimeout(tt); tt = setTimeout(() => { S.toast=''; render(); }, 3200); }
+function set(p){ Object.assign(S,p); render(); }
+function select(k){ const m = meta(k); set({ sheet:m.sheet, sel:k, mode:'cell', draft:String(S.vals[k]), showTL:false }); }
+function apply(){
+  if (S.role === 'planner') return;
+  const raw = String(document.getElementById('fx').value); const to = Number(raw.replace(/[^0-9.\-]/g,'')); const from = S.vals[S.sel];
+  if (raw.trim() === '' || !isFinite(to) || to === from) return;
+  S.vals[S.sel] = to; set({ draft:raw, mode:'prompt', pending:{key:S.sel,from,to}, pick:-1, reasonText:'' });
+}
+const suggFor = k => (SUGG[meta(k).rid] || []).concat(GENERIC);
+function record(why,src,kind){
+  const p = S.pending; if (!p) return;
+  (S.hist[p.key] = S.hist[p.key] || []).push({ t:20261201, at:'Dec 1', by:S.role==='planner'?'Ravi Shah':'You', from:p.from, to:p.to, why, src, kind });
+  if (why) S.resolved[p.key] = true;
+  S.mode='cell'; S.pending=null; S.draft=String(p.to);
+  say(why ? 'Saved. Anyone who opens this cell will see why it changed.' : 'Saved without a reason. Tex will keep it flagged for the team.');
+}
+function allFlags(){
+  const extra = Object.keys(S.hist).filter(k => lastUnexpl(k) && !FLAGS[k]);
+  return Object.keys(FLAGS).filter(k => !S.resolved[k]).concat(extra);
+}
+const ICON = {
+  hist:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2FB8" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  tl:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2FB8" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="7" cy="6" r="1.5" fill="#2A2FB8"/><circle cx="15" cy="12" r="1.5" fill="#2A2FB8"/><circle cx="10" cy="18" r="1.5" fill="#2A2FB8"/></svg>',
+  brief:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2A2FB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/></svg>',
+  flag:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C8341E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>',
+  tex:'<svg width="32" height="32" viewBox="0 0 32 32" role="img" aria-label="Tex"><rect width="32" height="32" rx="9" fill="#2A2FB8"/><rect x="7" y="6" width="4" height="20" rx="2" fill="#fff"/><rect x="14" y="6" width="4" height="20" rx="2" fill="#fff"/><rect x="21" y="6" width="4" height="20" rx="2" fill="#fff"/><rect x="5" y="10" width="22" height="4" rx="2" fill="#F0A527"/><rect x="5" y="18" width="22" height="4" rx="2" fill="#F0A527"/><rect x="14" y="9.4" width="4" height="5.2" fill="#fff"/><rect x="7" y="17.4" width="4" height="5.2" fill="#fff"/><rect x="21" y="17.4" width="4" height="5.2" fill="#fff"/></svg>' };
+
+function briefData(){
+  const n = Object.keys(S.hist).filter(k => k.startsWith('fc')).reduce((t,k) => t + S.hist[k].length, 0);
+  if (S.sheet === 'fc') return { title:S.role==='planner'?'What changed in marketing’s forecast':'You’re taking over the FY27 forecast from Lena Park',
+    lead:'Six lines, '+n+' changes since the September plan. Most of the story is Walmart and the Renew launch. Two numbers need attention before Friday’s demand review.',
+    changes:[['Hydra Gel 1.7 oz at Walmart, March: 48k → 58k → 54k','Endcap confirmed in October, then cut to about 60% of stores on Nov 14.','fc:r1:2'],['Renew Night Serum moved from February to April','Packaging delay; February and March are now zero.','fc:r6:3'],['Hydra Gel 3.4 oz at CVS, January: 22k → 17k','CVS ends its every-other-month deal.','fc:r3:0']],
+    open:[['Clear Foam Cleanser at Walmart, May: +46% with no reason','Changed by Jordan Kim on Nov 30. Ask before the review.','fc:r4:4'],['Walmart March budget still assumes all stores','The forecast was cut to 60% of stores; the budget wasn’t.','bd:b3:0']] };
+  return { title:S.role==='planner'?'What changed in marketing’s budget':'You’re taking over the FY27 budget from Lena Park',
+    lead:'Five lines, $3.3M planned for the year. Three moves since September, and two numbers that look wrong.',
+    changes:[['Digital media Q3: $400k → $320k','$80k moved to the spring coupon drop on Nov 5.','bd:b2:2'],['Spring coupon drop added: $240k','6M coupons at $1.50 off, 2.5% redemption (agency email, Nov 18).','bd:b1:0'],['Walmart endcap Q1: $120k → $150k','Expanded to all stores in October.','bd:b3:0']],
+    open:[['Coupon drop jumped to $1,080k','A 12% redemption rate was entered on Nov 28; history says 2% to 3%.','bd:b1:0'],['Walmart endcap may be overbudgeted','The endcap was cut to 60% of stores; expect about $90k.','bd:b3:0']] };
+}
+
+function panel(){
+  const ro = S.role === 'planner';
+  if (S.mode === 'prompt' && S.pending){
+    const p = S.pending, pm = meta(p.key); let warn = '';
+    if (pm.sheet === 'fc'){ const ly = pm.row.ly[pm.ci]; if (ly){ const pc = p.to/ly-1; if (Math.abs(pc) > .25) warn = 'That’s '+(pc>0?'+':'')+Math.round(pc*100)+'% vs '+pm.col.replace('27','26')+' ('+ly+'k), and history rarely moves that much.'; } }
+    else if (p.from){ const pc = p.to/p.from-1; if (Math.abs(pc) > .3) warn = 'That’s '+(pc>0?'+':'')+Math.round(pc*100)+'% vs the previous number ('+fmt(pm.sheet,p.from)+').'; }
+    const sg = suggFor(p.key).map((s,i) => '<button type="button" class="sugg'+(S.pick===i?' on':'')+'" data-act="pick" data-i="'+i+'"><span style="display:block;font-weight:500">'+esc(s.text)+'</span><span style="display:block;font-size:12px;color:#6B6D78;margin-top:2px">'+esc(s.src)+'</span></button>').join('');
+    return '<div style="font-size:15px;font-weight:600;line-height:1.35">You changed '+esc(pm.row.name+' · '+pm.row.sub+' · '+pm.col)+' from '+fmt(pm.sheet,p.from)+' to '+fmt(pm.sheet,p.to)+'. What’s behind it?</div>'+
+      (warn ? '<div class="warnbox"><b>Worth a second look. </b>'+esc(warn)+'</div>' : '')+
+      '<div class="muted">From recent meetings and messages</div>'+sg+
+      '<label class="muted" style="display:flex;flex-direction:column;gap:6px">Or say it in your words<input id="reason" class="txt" value="'+esc(S.reasonText)+'" placeholder="e.g. Buyer asked for more stock ahead of the reset"></label>'+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" data-act="save"'+(S.pick<0&&!S.reasonText.trim()?' disabled':'')+'>Save reason</button><button class="ghost" type="button" data-act="skip">Skip for now</button><button class="ghost" type="button" data-act="undo">Undo change</button></div>'+
+      '<div class="muted" style="line-height:1.45">The number is already in the file. Tex never blocks a change; a skipped reason stays flagged so the team can fill it in later.</div>';
+  }
+  if (S.mode === 'brief'){
+    const b = briefData();
+    const item = (x,bad) => '<button type="button" class="briefitem'+(bad?' bad':'')+'" data-act="go" data-k="'+x[2]+'"><span style="display:block;font-weight:600">'+esc(x[0])+'</span><span style="display:block;color:#4A4C58;margin-top:2px">'+esc(x[1])+'</span></button>';
+    return '<div style="font-family:\'Space Grotesk\',Inter,sans-serif;font-size:18px;font-weight:600;line-height:1.3">'+esc(b.title)+'</div><div style="font-size:13px;line-height:1.5">'+esc(b.lead)+'</div>'+
+      '<div class="eyebrow">BIGGEST CHANGES</div>'+b.changes.map(x=>item(x,false)).join('')+
+      '<div class="eyebrow" style="color:#A12A16">NEEDS ATTENTION</div>'+b.open.map(x=>item(x,true)).join('')+
+      '<div class="eyebrow">WHO TO ASK</div>'+PEOPLE.map(p => '<div style="display:flex;gap:10px;align-items:center;font-size:13px"><span class="av" style="background:'+p.color+'">'+p.ini+'</span><span><b>'+p.name+'</b> · '+p.about+'</span></div>').join('');
+  }
+  if (S.mode === 'flags'){
+    const fl = allFlags();
+    return '<div style="font-size:15px;font-weight:600">'+(fl.length ? fl.length+' things to check before the next review' : 'All clear')+'</div>'+
+      (fl.length ? '' : '<div class="muted" style="font-size:13px">Nothing looks off right now. Every changed number has a reason and fits its history.</div>')+
+      fl.map(k => { const fm = meta(k), f = flagOf(k); return '<button type="button" class="briefitem bad" data-act="go" data-k="'+k+'"><span class="muted" style="display:block">'+(fm.sheet==='fc'?'Forecast':'Budget')+' · '+fm.addr+' · '+fm.col+'</span><span style="display:block;font-weight:600;margin-top:2px">'+esc(f?f.title:'Changed without a reason')+'</span><span style="display:block;color:#4A4C58;margin-top:2px">'+esc(f?f.text:fm.row.name+' · '+fm.row.sub+' was changed with no reason recorded.')+'</span></button>'; }).join('');
+  }
+  const m = meta(S.sel), v = S.vals[S.sel], h = (S.hist[S.sel]||[]).slice().reverse(), f = flagOf(S.sel), un = lastUnexpl(S.sel);
+  let cmp; if (m.sheet === 'fc'){ const ly = m.row.ly[m.ci]; cmp = ly ? 'Same month last year: '+ly+'k ('+(v>=ly?'+':'')+Math.round((v/ly-1)*100)+'%)' : 'New item, no history yet'; } else cmp = 'Budget line · '+m.row.sub;
+  const first = (S.hist[S.sel]||[])[0];
+  return '<div><div class="eyebrow">'+m.addr+' · '+m.col+'</div><div style="font-size:15px;font-weight:600;margin-top:2px">'+esc(m.row.name)+'</div><div class="muted">'+esc(m.row.sub)+'</div><div class="big">'+fmt(m.sheet,v)+'</div><div class="muted">'+cmp+'</div></div>'+
+    (f||un ? '<div class="warnbox"><div style="font-weight:600;color:#A12A16">'+esc(f?f.title:'Changed without a reason')+'</div><div style="margin-top:4px">'+esc(f?f.text:'Add a reason so whoever reads this file next understands the number.')+'</div></div>' : '')+
+    '<div class="eyebrow">HISTORY</div>'+
+    (h.length ? h.map(e => '<div class="entry"><div class="dot'+(e.why?'':' warn')+'"></div><div><div class="muted">'+e.at+' · '+esc(e.by)+'</div><div style="font-size:14px;font-weight:600;margin-top:2px">'+fmt(m.sheet,e.from)+' → '+fmt(m.sheet,e.to)+'</div><div style="font-size:13px;margin-top:2px;line-height:1.4;color:'+(e.why?'#1B1C22':'#A12A16')+'">'+esc(e.why||'No reason given')+'</div><div class="src">'+esc(e.src)+'</div></div></div>').join('') : '<div class="muted" style="font-size:13px">No changes since the September plan. This number has stayed as planned.</div>')+
+    '<div class="muted" style="border-top:1px solid #ECECF0;padding-top:10px">'+(first ? 'Started at '+fmt(m.sheet,first.from)+' in the September plan.' : 'Planned at '+fmt(m.sheet,v)+' in September.')+'</div>';
+}
+
+function timeline(){
+  const all = [];
+  Object.keys(S.hist).forEach(k => { const tm = meta(k); S.hist[k].forEach(e => all.push({...e, k, where:tm.row.name+' · '+tm.row.sub+' · '+tm.col, sheetName:tm.sheet==='fc'?'Forecast':'Budget', move:fmt(tm.sheet,e.from)+' → '+fmt(tm.sheet,e.to)})); });
+  all.sort((a,b) => b.t - a.t);
+  const kinds = ['All'].concat([...new Set(all.map(e => e.kind))]);
+  const list = S.kind === 'All' ? all : all.filter(e => e.kind === S.kind);
+  return '<div class="overlay" data-act="closeBg"><div class="modal" role="dialog" aria-label="Timeline of changes">'+
+    '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 20px 14px;border-bottom:1px solid #ECECF0;flex-wrap:wrap"><div><div style="font-family:\'Space Grotesk\',Inter,sans-serif;font-size:20px;font-weight:600">Every change, and why</div><div class="muted" style="font-size:13px;margin-top:2px">Both tabs of this file since the September plan, newest first. Click a row to jump to the cell.</div></div><button class="ghost" type="button" data-act="closeTL">Close</button></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid #ECECF0">'+kinds.map(k => '<button type="button" class="chip'+(S.kind===k?' on':'')+'" data-act="kind" data-kind="'+k+'">'+k+'</button>').join('')+'</div>'+
+    '<div style="overflow-x:auto"><div style="min-width:760px"><div class="tlrow" style="cursor:default;background:#FAFAFC;font-size:11px;font-weight:600;letter-spacing:.05em;color:#6B6D78"><span>DATE</span><span>WHERE</span><span>CHANGE</span><span>WHY</span><span>WHO</span></div>'+
+    list.map(e => '<button type="button" class="tlrow" data-act="go" data-k="'+e.k+'"><span style="color:#6B6D78">'+e.at+'</span><span><b style="display:block">'+esc(e.where)+'</b><span class="muted">'+e.sheetName+'</span></span><span style="font-weight:600">'+e.move+'</span><span><span style="display:block;color:'+(e.why?'#1B1C22':'#A12A16')+'">'+esc(e.why||'No reason given')+'</span><span class="src" style="display:block">'+esc(e.src)+'</span></span><span>'+esc(e.by)+'</span></button>').join('')+
+    '</div></div></div></div>';
+}
+
+function render(){
+  const d = def(S.sheet), ro = S.role === 'planner', m = meta(S.sel), fl = allFlags().length;
+  const greet = { cell:'Here’s the story behind this number.', prompt:'Quick one: why did this change?', brief: ro ? 'What changed for supply.' : 'Your handover briefing for this file.', flags:'Things that look off in this file.' }[S.mode];
+  const rb = on => 'rbtn'+(on?' on':'');
+  const rows = d.rows.map((row,ri) => '<tr><td class="rn">'+(ri+2)+'</td><td class="lbl"><div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(row.name)+'</div><div style="font-size:11px;color:#6B6D78">'+esc(row.sub)+'</div></td>'+
+    d.cols.map((col,ci) => { const k = S.sheet+':'+row.id+':'+ci, v = S.vals[k], h = S.hist[k]||[], flag = flagOf(k) || lastUnexpl(k);
+      const cls = 'cell'+(k===S.sel?' sel':'')+(h.length?' hist':'')+(flag?' flag':'')+(v===0?' zero':'');
+      return '<td style="padding:0"><button type="button" class="'+cls+'" data-act="cell" data-k="'+k+'" aria-label="'+esc(row.name+' '+row.sub+', '+col+': '+fmt(S.sheet,v))+'">'+fmt(S.sheet,v)+'</button></td>'; }).join('')+'</tr>').join('');
+  const focusReason = document.activeElement && document.activeElement.id === 'reason';
+  document.getElementById('app').innerHTML =
+  '<div class="app">'+
+  '<div class="note">Prototype with made-up data. Click any cell, change a number in the formula bar, or open Brief me, Flags and Timeline in the Texere tab.</div>'+
+  '<div class="titlebar"><div style="display:flex;align-items:center;gap:12px"><div class="lights" aria-hidden="true"><span style="background:#FF5F57"></span><span style="background:#FEBC2E"></span><span style="background:#28C840"></span></div><span style="font-size:13px;font-weight:500">'+d.file+'</span><span style="font-size:12px;color:#A9ABB8">Shared · 6 people editing</span></div>'+
+  '<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#D9DAE3">Viewing as <select id="role"><option value="new"'+(ro?'':' selected')+'>You · new brand manager</option><option value="planner"'+(ro?' selected':'')+'>Ravi Shah · supply planner</option></select></label></div>'+
+  '<div class="ribbon"><div class="rtabs"><button class="rtab" type="button">Home</button><button class="rtab" type="button">Insert</button><button class="rtab" type="button">Formulas</button><button class="rtab" type="button">Data</button><button class="rtab" type="button">Review</button><button class="rtab on" type="button">Texere</button></div>'+
+  '<div class="rbtns"><button class="'+rb(S.mode==='cell'||S.mode==='prompt')+'" type="button" data-act="mode" data-mode="cell">'+ICON.hist+'Cell history</button><button class="'+rb(S.showTL)+'" type="button" data-act="openTL">'+ICON.tl+'Timeline</button><button class="'+rb(S.mode==='brief')+'" type="button" data-act="mode" data-mode="brief">'+ICON.brief+'Brief me</button><button class="'+rb(S.mode==='flags')+'" type="button" data-act="mode" data-mode="flags">'+ICON.flag+'Flags · '+fl+'</button>'+
+  '<div style="width:1px;background:#DCDCE2;margin:4px 8px"></div><div style="display:flex;align-items:center;gap:10px;padding:0 6px;font-size:12px;color:#5A5C68"><span style="font-size:11px;font-weight:600;letter-spacing:.06em;color:#2A2FB8">CONNECTED</span><span>Claude meeting notes · NielsenIQ · Past spend</span></div></div></div>'+
+  '<div class="fbar"><span class="addr">'+m.addr+'</span><span style="font-size:13px;color:#8B8D98;font-style:italic">fx</span><input id="fx" class="txt" style="flex:1 1 240px;max-width:420px;padding:6px 10px" aria-label="Value of the selected cell" value="'+esc(S.draft)+'"'+(ro?' disabled':'')+'><button class="primary" type="button" style="padding:7px 14px" data-act="apply"'+(ro?' disabled':'')+'>Enter</button><span class="muted">'+(ro?'Read-only for supply planners':'Try changing a number, then press Enter')+'</span></div>'+
+  '<div class="main"><div class="sheet"><div class="scroll"><table><thead><tr><th class="h" style="width:40px"></th><th class="h" style="width:280px">A</th>'+d.cols.map((c,i)=>'<th class="h">'+LETTERS[i]+'</th>').join('')+'</tr>'+
+  '<tr><td class="rn">1</td><td class="lbl" style="font-size:13px;font-weight:700;background:#FAFAFC">'+d.title+'</td>'+d.cols.map(c=>'<td class="hd">'+c+'</td>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table>'+
+  '<div class="legend"><span style="display:flex;align-items:center;gap:6px"><span style="width:0;height:0;border-style:solid;border-width:0 9px 9px 0;border-color:transparent #E08A00 transparent transparent;display:block"></span>Has a recorded history</span><span style="display:flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:#C8341E;display:block"></span>Flagged by Tex</span><span>Click any cell to see its story. Change a number in the formula bar to see Tex ask why.</span></div></div>'+
+  '<div class="stabs"><button type="button" class="stab'+(S.sheet==='fc'?' on':'')+'" data-act="sheet" data-s="fc">Forecast FY27</button><button type="button" class="stab'+(S.sheet==='bd'?' on':'')+'" data-act="sheet" data-s="bd">Marketing &amp; trade budget</button></div></div>'+
+  '<aside aria-label="Texere assistant"><div class="phead">'+ICON.tex+'<div><div style="font-family:\'Space Grotesk\',Inter,sans-serif;font-weight:600;font-size:15px">Tex</div><div class="muted">'+greet+'</div></div></div>'+
+  (ro ? '<div class="banner">Read-only for supply. You see every change to marketing’s numbers and the reason behind it, without chasing anyone.</div>' : '')+
+  '<div class="pbody">'+panel()+'</div></aside></div>'+
+  (S.showTL ? timeline() : '')+
+  (S.toast ? '<div class="toast" role="status">'+esc(S.toast)+'</div>' : '')+
+  '</div>';
+  if (focusReason){ const r = document.getElementById('reason'); if (r){ r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'closeBg' && e.target !== t) return;
+  if (a === 'cell' || a === 'go') select(t.dataset.k);
+  else if (a === 'mode') set({ mode:t.dataset.mode });
+  else if (a === 'openTL') set({ showTL:true });
+  else if (a === 'closeTL' || a === 'closeBg') set({ showTL:false });
+  else if (a === 'kind') set({ kind:t.dataset.kind });
+  else if (a === 'sheet'){ if (S.sheet !== t.dataset.s) select(t.dataset.s === 'fc' ? 'fc:r1:2' : 'bd:b1:0'); }
+  else if (a === 'apply') apply();
+  else if (a === 'pick') set({ pick:+t.dataset.i, reasonText:'' });
+  else if (a === 'save'){ const ss = suggFor(S.pending.key); if (S.pick >= 0) record(ss[S.pick].text, ss[S.pick].src, ss[S.pick].kind); else if (S.reasonText.trim()) record(S.reasonText.trim(), 'Typed by '+(S.role==='planner'?'Ravi Shah':'you'), 'Other'); }
+  else if (a === 'skip') record('', 'No source', 'Unexplained');
+  else if (a === 'undo'){ const p = S.pending; S.vals[p.key] = p.from; S.mode='cell'; S.pending=null; S.draft=String(p.from); say('Change undone.'); }
+});
+document.addEventListener('keydown', e => { if (e.target.id === 'fx' && e.key === 'Enter') apply(); if (e.key === 'Escape' && S.showTL) set({ showTL:false }); });
+document.addEventListener('input', e => {
+  if (e.target.id === 'fx') S.draft = e.target.value;
+  if (e.target.id === 'reason'){ S.reasonText = e.target.value; S.pick = -1; const btn = document.querySelector('[data-act="save"]'); if (btn) btn.disabled = !S.reasonText.trim(); document.querySelectorAll('.sugg.on').forEach(x => x.classList.remove('on')); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'role') set({ role:e.target.value, mode:e.target.value === 'planner' ? 'flags' : 'brief' }); });
+render();
+</script>
+</body>
+</html>
